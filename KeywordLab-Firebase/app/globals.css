@@ -248,7 +248,7 @@ thead th {position:static;top:auto;background:#eef1fc;color:#52627f;box-shadow:i
 .affiliate-title {font-size:14px;color:#364d7c;font-weight:800;line-height:1.5}
 .affiliate-action {background:#687fd0;color:white!important;font-size:12px;font-weight:750;border-radius:10px;padding:10px 15px}
 .affiliate-disclosure {font-size:10px;line-height:1.7;color:#6c7992;word-break:keep-all}
-@media(max-width:1440px){.workspace-grid {grid-template-columns:minmax(0,1fr) 212px}}
+@media(max-width:1440px){.workspace-grid {grid-template-columns:minmax(0,1fr) 240px}}
 @media(max-width:1250px){.workspace-grid {grid-template-columns:minmax(0,1fr)}}
 @media(max-width:750px){
   .history-filters {padding:12px;gap:8px}
