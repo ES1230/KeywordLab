@@ -14,7 +14,7 @@ function dimension(raw:string|undefined,fallback:number,min:number,max:number){
   return Number.isInteger(value)&&value>=min&&value<=max?value:fallback;
 }
 const bannerWidth=dimension(process.env.NEXT_PUBLIC_COUPANG_BANNER_WIDTH,200,120,1000);
-const bannerHeight=dimension(process.env.NEXT_PUBLIC_COUPANG_BANNER_HEIGHT,400,120,1200);
+const bannerHeight=dimension(process.env.NEXT_PUBLIC_COUPANG_BANNER_HEIGHT,500,120,1200);
 const hasCoupangBanner=/^[0-9]{1,15}$/.test(bannerId)&&/^[a-zA-Z0-9_-]{4,40}$/.test(trackingCode);
 
 const partnerInput=process.env.NEXT_PUBLIC_PARTNER_URL?.trim()||'';

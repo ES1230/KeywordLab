@@ -313,6 +313,23 @@ export default function Dashboard({email,admin}:{email:string;admin:boolean}){
         </div>
         {historyError&&<p className="history-error" role="alert">{historyError}</p>}
         {loadingHistory?<div className="empty-row">검색 기록을 불러오는 중...</div>:
+          historyQuery.trim()?(
+            filteredHistory.length?<div className="history-search-results history-day-table table-scroll">
+              <table>
+                <thead><tr><th>선택</th><th>키워드</th><th className="num">월간 검색량</th>
+                  <th className="num">30일 블로그 확인</th><th>조회 일시</th><th><span className="sr-only">삭제</span></th></tr></thead>
+                <tbody>{filteredHistory.map(h=><tr key={h.id}>
+                  <td><input type="checkbox" aria-label={h.keyword+' 비교 선택'} checked={selected.includes(h.id)}
+                    onChange={e=>setSelected(p=>e.target.checked?[...p,h.id].slice(-8):p.filter(x=>x!==h.id))}/></td>
+                  <td><button className="keyword-button" onClick={()=>openEntry(h)}>{h.keyword}</button></td>
+                  <td className="num">{fmt(h.result?.summary?.total)}</td>
+                  <td className="num">{fmt(h.result?.summary?.recentCount)}</td>
+                  <td className="small-date">{new Date(h.created_at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}</td>
+                  <td><button className="icon-button" aria-label={h.keyword+' 기록 삭제'} onClick={()=>void removeHistory(h.id)}><Trash2 size={15}/></button></td>
+                </tr>)}</tbody>
+              </table>
+            </div>:<div className="history-empty">검색 조건에 맞는 기록이 없어요.</div>
+          ):
           groupedHistory.length?groupedHistory.map((group,groupIndex)=>{
             const isOpen=dayVisibility[group.date]??(historyHasFilter||groupIndex===0);
             return <section className="history-day-group" key={group.date}>

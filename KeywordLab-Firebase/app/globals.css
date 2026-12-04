@@ -277,4 +277,14 @@ thead th {position:static;top:auto;background:#eef1fc;color:#52627f;box-shadow:i
   .workspace-grid {grid-template-columns:minmax(0,1fr) 240px}
 }
 .ad-rail-card {padding:15px}
-.coupang-dynamic-slot {width:200px;max-width:100%;min-height:400px}
+.coupang-dynamic-slot {width:200px;max-width:100%;min-height:500px}
+
+/* Keyword matches are a single unified table, not multiple date groups. */
+.history-search-results {margin:15px 16px 18px;max-width:calc(100% - 32px);border:1px solid rgba(135,151,194,.22);border-radius:14px;background:rgba(255,255,255,.55);overflow-x:auto}
+.history-search-results table {min-width:720px}
+.history-search-results th,.history-search-results td {padding:12px 14px;white-space:nowrap}
+.history-search-results tbody tr:nth-child(even) {background:rgba(246,248,255,.66)}
+@media(max-width:750px){
+  .history-search-results {margin-left:9px;margin-right:9px;max-width:calc(100% - 18px)}
+  .history-search-results table {min-width:650px}
+}
