@@ -54,6 +54,7 @@ export default function Dashboard({email,admin}:{email:string;admin:boolean}){
   const [used,setUsed]=useState(0);
   const [sort,setSort]=useState<'relevance'|'total'|'keyword'>('relevance');
   const [filter,setFilter]=useState('');
+  const [volumeRange,setVolumeRange]=useState<'all'|'100'|'1000'|'10000'>('all');
   const [mobileOpen,setMobileOpen]=useState(false);
   const [loadingHistory,setLoadingHistory]=useState(true);
   const [loadingMore,setLoadingMore]=useState(false);
@@ -143,7 +144,7 @@ export default function Dashboard({email,admin}:{email:string;admin:boolean}){
       if(!r.ok)throw Error(response.error||'조회 실패');
       const historyId=String(response.historyId||'');
       activeRecordRef.current=historyId;
-      setData(response.result);setTab('analyze');setFilter('');setSort('relevance');
+      setData(response.result);setTab('analyze');setFilter('');setSort('relevance');setVolumeRange('all');
       // 기본 검색 결과를 즉시 보여주고, 아래 작업은 화면 로딩을 막지 않습니다.
       setBusy(false);
       if(historyId)void loadDetails(historyId);
@@ -172,10 +173,11 @@ export default function Dashboard({email,admin}:{email:string;admin:boolean}){
   async function logout(){await signOut(firebaseAuth);window.location.assign('/');}
   const rows=useMemo(()=>{
     let list=[...(data?.related||[])].filter(x=>!filter||x.keyword.toLowerCase().includes(filter.toLowerCase()));
+    if(volumeRange!=='all')list=list.filter(x=>x.total!==null && x.total>=Number(volumeRange));
     if(sort==='total')list.sort((a,b)=>(b.total||0)-(a.total||0));
     if(sort==='keyword')list.sort((a,b)=>a.keyword.localeCompare(b.keyword,'ko'));
     return list;
-  },[data,sort,filter]);
+  },[data,sort,filter,volumeRange]);
   const filteredHistory=useMemo(()=>{
     const query=historyQuery.trim().toLocaleLowerCase('ko-KR');
     const today=toKstDay(new Date().toISOString());
@@ -269,7 +271,14 @@ export default function Dashboard({email,admin}:{email:string;admin:boolean}){
         <section className="panel trend-panel"><PanelTitle sub="실제 월별 검색 건수가 아닌 상대적인 검색 관심도입니다.">최근 12개월 검색 관심도</PanelTitle><div className="chart-area">{trend?.monthly.length?<ResponsiveContainer width="100%" height="100%"><AreaChart data={trend.monthly} margin={{top:15,right:20,left:-15,bottom:5}}><defs><linearGradient id="trendFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={chartColor} stopOpacity={0.19}/><stop offset="100%" stopColor={chartColor} stopOpacity={0}/></linearGradient></defs><CartesianGrid stroke="#edf1f6" vertical={false}/><XAxis dataKey="label" tick={{fontSize:11,fill:'#8996a7'}} tickLine={false} axisLine={false}/><YAxis domain={[0,100]} tick={{fontSize:11,fill:'#8996a7'}} tickLine={false} axisLine={false}/><Tooltip formatter={(v)=>[v,'검색 관심도']}/><Area type="monotone" dataKey="value" stroke={chartColor} strokeWidth={2.5} fill="url(#trendFill)" dot={false}/></AreaChart></ResponsiveContainer>:<div className="empty-small">{loadingDetails?'검색 트렌드 분석 중...':'트렌드 데이터가 없어요.'}</div>}</div></section>
         <div className="chart-bottom chart-bottom-single"><section className="panel"><PanelTitle sub="최근 8주 · 요일별 일평균 상대 관심 지수">요일별 검색 경향</PanelTitle><div className="small-chart">{trend?.weekday.length?<ResponsiveContainer width="100%" height="100%"><BarChart data={trend.weekday}><CartesianGrid vertical={false} stroke="#edf1f6"/><XAxis dataKey="label" tick={{fontSize:11}} tickLine={false} axisLine={false}/><YAxis domain={[0,100]} tick={{fontSize:10}} tickLine={false} axisLine={false}/><Tooltip formatter={(v)=>[v,'관심도']}/><Bar dataKey="value" fill="#8395d8" radius={[5,5,0,0]} maxBarSize={34}/></BarChart></ResponsiveContainer>:<div className="empty-small">{loadingDetails?'요일별 데이터를 분석 중입니다.':'조회 데이터 없음'}</div>}</div></section></div>
         <div className="section-row"><h2>연관 키워드 <small>{rows.length}개</small></h2><button className="ghost" onClick={()=>exportCSV('related-keywords.csv',['키워드','PC','모바일','총 검색량','광고 경쟁도'],rows.map(r=>[r.keyword,r.pc,r.mobile,r.total,r.adCompetition]))}><Download size={15}/> CSV 다운로드</button></div>
-        <section className="panel"><div className="table-controls"><input value={filter} onChange={e=>setFilter(e.target.value)} placeholder="연관 키워드 필터"/><select value={sort} onChange={e=>setSort(e.target.value as typeof sort)}><option value="relevance">관련도순</option><option value="total">검색량순</option><option value="keyword">가나다순</option></select></div><div className="table-scroll"><table><thead><tr><th>키워드</th><th>PC</th><th>모바일</th><th>월간 총 검색량</th><th>광고 경쟁도</th><th></th></tr></thead><tbody>{rows.length?rows.map((r:Related,i)=><tr key={`${r.keyword}-${i}`}><td className="keyword-name">{r.keyword}</td><td className="num">{fmt(r.pc)}</td><td className="num">{fmt(r.mobile)}</td><td className="num strong-num">{fmt(r.total)}</td><td>{r.adCompetition}</td><td><button className="inline-link" disabled={busy} onClick={()=>void analyze(undefined,r.keyword)}>분석</button></td></tr>):<tr><td colSpan={6} className="empty-row">API에서 반환한 관련 키워드가 없어요.</td></tr>}</tbody></table></div></section>
+        <section className="panel"><div className="table-controls"><input value={filter} onChange={e=>setFilter(e.target.value)} placeholder="연관 키워드 필터"/>
+          <select aria-label="월간 검색량 필터" value={volumeRange} onChange={e=>setVolumeRange(e.target.value as typeof volumeRange)}>
+            <option value="all">모든 검색량</option>
+            <option value="100">월 100회 이상</option>
+            <option value="1000">월 1,000회 이상</option>
+            <option value="10000">월 10,000회 이상</option>
+          </select>
+          <select aria-label="연관 키워드 정렬" value={sort} onChange={e=>setSort(e.target.value as typeof sort)}><option value="relevance">관련도순</option><option value="total">검색량순</option><option value="keyword">가나다순</option></select></div><div className="table-scroll"><table><thead><tr><th>키워드</th><th>PC</th><th>모바일</th><th>월간 총 검색량</th><th>광고 경쟁도</th><th></th></tr></thead><tbody>{rows.length?rows.map((r:Related,i)=><tr key={`${r.keyword}-${i}`}><td className="keyword-name">{r.keyword}</td><td className="num">{fmt(r.pc)}</td><td className="num">{fmt(r.mobile)}</td><td className="num strong-num">{fmt(r.total)}</td><td>{r.adCompetition}</td><td><button className="inline-link" disabled={busy} onClick={()=>void analyze(undefined,r.keyword)}>분석</button></td></tr>):<tr><td colSpan={6} className="empty-row">API에서 반환한 관련 키워드가 없어요.</td></tr>}</tbody></table></div></section>
         <div className="section-row"><h2>블로그 검색 상위 결과</h2><span className="muted-label">관련도순 최대 5개</span></div>
         <section className="panel posts">{data.posts.length?data.posts.map((p,i)=><a key={i} href={/^https?:\/\//.test(p.link)?p.link:'#'} target="_blank" rel="noopener noreferrer" className="post"><b>{p.title}</b><span>{p.description}</span><small>{p.postdate}</small></a>):<div className="empty-small">조회된 검색 결과가 없습니다.</div>}</section>
         <div className="small-note"><Info size={14}/> 검색량은 검색광고 추정치, 블로그 건수는 최신 검색 결과 중 확인한 게시글 수입니다. 카페 월간 발행량은 제공하지 않습니다. 트렌드는 0~100의 상대 지수입니다.</div>
