@@ -262,23 +262,6 @@ thead th {position:static;top:auto;background:#eef1fc;color:#52627f;box-shadow:i
 }
 
 
-/* Coupang Partners dynamic banner: product iframe stays inside the existing ad rail. */
-.coupang-dynamic-unit {width:100%;display:flex;flex-direction:column;align-items:center;gap:13px}
-.coupang-dynamic-slot {max-width:100%;display:block;margin-inline:auto;overflow:hidden}
-.coupang-dynamic-slot iframe {display:block;max-width:100%;margin:0 auto;border:0}
-.coupang-dynamic-unit .affiliate-disclosure {max-width:100%;margin:0;text-align:left;line-height:1.65;word-break:keep-all;color:#63738e}
-.ad-load-error {font-size:11px;color:#a45454;text-align:center;padding:8px}
-@media(max-width:750px){
-  .coupang-dynamic-unit .affiliate-disclosure{text-align:center}
-}
-
-/* Keep the Coupang 200px dynamic banner fully visible inside the right widget. */
-@media(min-width:1251px) {
-  .workspace-grid {grid-template-columns:minmax(0,1fr) 240px}
-}
-.ad-rail-card {padding:15px}
-.coupang-dynamic-slot {width:200px;max-width:100%;min-height:500px}
-
 /* Keyword matches are a single unified table, not multiple date groups. */
 .history-search-results {margin:15px 16px 18px;max-width:calc(100% - 32px);border:1px solid rgba(135,151,194,.22);border-radius:14px;background:rgba(255,255,255,.55);overflow-x:auto}
 .history-search-results table {min-width:720px}
@@ -288,3 +271,40 @@ thead th {position:static;top:auto;background:#eef1fc;color:#52627f;box-shadow:i
   .history-search-results {margin-left:9px;margin-right:9px;max-width:calc(100% - 18px)}
   .history-search-results table {min-width:650px}
 }
+
+/* Blogger-first workspace: full-width results and practical planning cards. */
+.workspace-grid{display:block;grid-template-columns:minmax(0,1fr)}
+.workspace-content{width:100%;max-width:100%}
+.blogger-planner{margin-top:15px;overflow:hidden}
+.planner-heading{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;padding:22px 24px 18px;border-bottom:1px solid rgba(120,146,200,.14)}
+.planner-heading h2{font-size:17px;font-weight:830;color:#30466e;margin:6px 0 3px;letter-spacing:-.45px}
+.planner-heading p{font-size:11px;color:#7b8ba9;margin:0}
+.planner-eyebrow{display:flex;align-items:center;gap:6px;font-size:10px;letter-spacing:1.2px;font-weight:800;color:#7486c8}
+.planner-tag{border:1px solid rgba(129,148,204,.2);border-radius:99px;padding:6px 11px;color:#7787aa;background:rgba(255,255,255,.55);font-size:10px}
+.planner-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:17px 20px 14px}
+.planner-stat{border:1px solid rgba(139,158,211,.14);border-radius:17px;background:rgba(255,255,255,.45);padding:15px 16px;min-width:0}
+.planner-stat .planner-icon{width:31px;height:31px;border-radius:11px;background:#e8edfc;color:#7485c6;display:grid;place-items:center;margin-bottom:9px}
+.planner-stat small{display:block;color:#8290a8;font-size:11px;font-weight:650}
+.planner-stat strong{display:block;margin:5px 0 6px;font-size:25px;letter-spacing:-.7px;color:#30466c}
+.planner-stat .planner-text-stat{font-size:18px;margin:10px 0 8px}
+.planner-stat p{font-size:11px;color:#8190a6;line-height:1.65;margin:0}
+.planner-sections{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;padding:0 20px 17px}
+.planner-section{min-width:0;border:1px solid rgba(139,158,211,.13);border-radius:17px;background:rgba(255,255,255,.36);padding:16px 17px}
+.planner-section-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:13px}
+.planner-section-head h3{font-size:13px;color:#364c78;margin:0}
+.planner-section-head span{font-size:10px;color:#8e9cb5;text-align:right}
+.planner-terms{display:grid;gap:5px}
+.planner-term{display:flex;align-items:center;gap:8px;border-radius:10px;background:rgba(255,255,255,.63);padding:8px 10px;min-width:0}
+.planner-term-name{display:flex;align-items:center;gap:7px;min-width:0;flex:1;border:0;background:none;text-align:left;color:#4964aa;font-weight:710;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.planner-term-name:hover{text-decoration:underline}
+.planner-term small{color:#8998b0;white-space:nowrap;font-size:10px}
+.planner-copy{border:0;background:transparent;color:#8495b9;display:grid;place-items:center;padding:4px;border-radius:7px;flex:none}
+.planner-copy:hover{background:#e9eef9;color:#4867b1}
+.planner-titles{display:grid;gap:7px}
+.planner-title{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.58);border-radius:11px;padding:10px}
+.planner-title>span{flex:none;width:20px;height:20px;display:grid;place-items:center;border-radius:8px;color:#6880bb;background:#e9edfa;font-size:10px;font-weight:800}
+.planner-title p{font-size:12px;color:#4c5f81;flex:1;margin:0;min-width:0;line-height:1.5}
+.planner-hint,.planner-placeholder{font-size:10px;line-height:1.65;color:#909cb4;margin:12px 1px 0}
+.planner-disclaimer{margin:0 20px 18px;padding:11px 12px;background:rgba(239,243,255,.64);border-radius:12px;color:#788aab;font-size:10px;line-height:1.7}
+@media(max-width:900px){.planner-grid{grid-template-columns:1fr 1fr}.planner-sections{grid-template-columns:1fr}}
+@media(max-width:750px){.planner-grid{grid-template-columns:1fr;padding:12px}.planner-sections{padding:0 12px 12px}.planner-heading{padding:17px 14px}.planner-disclaimer{margin:0 12px 14px}}

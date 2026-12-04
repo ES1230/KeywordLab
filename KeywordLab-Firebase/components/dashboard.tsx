@@ -4,7 +4,7 @@ import { firebaseAuth, apiFetch } from '@/lib/firebase/client';
 import { signOut } from 'firebase/auth';
 import type { SearchResult, Related } from '@/lib/keyword';
 import { AreaChart,Area,CartesianGrid,ResponsiveContainer,Tooltip,XAxis,YAxis,BarChart,Bar } from 'recharts';
-import AdRail from '@/components/ad-rail';
+import BloggerInsights from '@/components/blogger-insights';
 import { Search,ChartNoAxesCombined,History,LogOut,Download,ShieldCheck,ArrowUpDown,Trash2,LoaderCircle,Menu,Info,Monitor,Smartphone,Sigma,BookOpen,ChevronDown,ChevronRight } from 'lucide-react';
 
 type Entry = {id:string;keyword:string;created_at:string;result:SearchResult};
@@ -263,6 +263,7 @@ export default function Dashboard({email,admin}:{email:string;admin:boolean}){
           </section>
         </div>
         <div className="content-results"><div><span>블로그 전체 검색 결과수</span><b>{fmt(data.summary.blogTotal)}</b></div><div><span>카페 전체 검색 결과수</span><b>{fmt(data.summary.cafeTotal)}</b></div><div><span>광고 경쟁도</span><b>{data.summary.adCompetition}</b></div></div>
+        <BloggerInsights result={data} onAnalyze={next=>void analyze(undefined,next)}/>
         {data.warnings.length>0&&<div className="warning-box">{data.warnings.map((w,i)=><div key={i}>{w}</div>)}</div>}
         <div className="section-row"><h2>검색 트렌드</h2><span className="muted-label">네이버 데이터랩 상대 관심도 · 0~100</span></div>
         <section className="panel trend-panel"><PanelTitle sub="실제 월별 검색 건수가 아닌 상대적인 검색 관심도입니다.">최근 12개월 검색 관심도</PanelTitle><div className="chart-area">{trend?.monthly.length?<ResponsiveContainer width="100%" height="100%"><AreaChart data={trend.monthly} margin={{top:15,right:20,left:-15,bottom:5}}><defs><linearGradient id="trendFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={chartColor} stopOpacity={0.19}/><stop offset="100%" stopColor={chartColor} stopOpacity={0}/></linearGradient></defs><CartesianGrid stroke="#edf1f6" vertical={false}/><XAxis dataKey="label" tick={{fontSize:11,fill:'#8996a7'}} tickLine={false} axisLine={false}/><YAxis domain={[0,100]} tick={{fontSize:11,fill:'#8996a7'}} tickLine={false} axisLine={false}/><Tooltip formatter={(v)=>[v,'검색 관심도']}/><Area type="monotone" dataKey="value" stroke={chartColor} strokeWidth={2.5} fill="url(#trendFill)" dot={false}/></AreaChart></ResponsiveContainer>:<div className="empty-small">{loadingDetails?'검색 트렌드 분석 중...':'트렌드 데이터가 없어요.'}</div>}</div></section>
@@ -367,7 +368,6 @@ export default function Dashboard({email,admin}:{email:string;admin:boolean}){
       <p className="small-note"><ArrowUpDown size={14}/> 기록은 로그인한 계정에만 저장됩니다. 검색 이력 다시 보기와 비교는 하루 검색 횟수를 차감하지 않습니다.</p>
     </>}
     </div>
-    <AdRail showAds={true} />
     </div>
     </main>
   </div>;
