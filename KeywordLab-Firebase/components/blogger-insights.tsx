@@ -56,7 +56,7 @@ export default function BloggerInsights({result,onAnalyze}:{result:SearchResult;
         <span className="planner-icon"><TrendingUp size={18}/></span>
         <small>최근 검색 관심 흐름</small>
         <strong className="planner-text-stat">{direction?direction.label:'추가 분석 후 표시'}</strong>
-        <p>{direction?'최근 3개 월간 상대 지수 평균이 이전 3개월보다 '+Math.abs(direction.percent)+'% '+(direction.percent>=0?'높아요.':'낮아요.'):'12개월 검색 트렌드가 확보되면 참고 흐름을 보여줘요.'}</p>
+        <p>{direction?'최근 3개 월간 상대 지수 평균이 이전 3개월보다 '+Math.abs(direction.percent)+'% '+(direction.percent>0?'높아요.':direction.percent<0?'낮아요.':'차이가 없어요.'):'12개월 검색 트렌드가 확보되면 참고 흐름을 보여줘요.'}</p>
       </div>
       <div className="planner-stat">
         <span className="planner-icon"><Monitor size={18}/></span>
@@ -86,3 +86,4 @@ export default function BloggerInsights({result,onAnalyze}:{result:SearchResult;
     </div>
     <div className="planner-disclaimer">검색 관심도는 상대 지수이며, 블로그 경쟁도·상위 노출 가능성을 보장하는 점수가 아닙니다. 최근 30일 블로그 건수는 조회 가능한 검색 결과의 표본만 확인합니다.</div>
   </section>;
+}
