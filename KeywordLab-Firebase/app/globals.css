@@ -271,3 +271,10 @@ thead th {position:static;top:auto;background:#eef1fc;color:#52627f;box-shadow:i
 @media(max-width:750px){
   .coupang-dynamic-unit .affiliate-disclosure{text-align:center}
 }
+
+/* Keep the Coupang 200px dynamic banner fully visible inside the right widget. */
+@media(min-width:1251px) {
+  .workspace-grid {grid-template-columns:minmax(0,1fr) 240px}
+}
+.ad-rail-card {padding:15px}
+.coupang-dynamic-slot {width:200px;max-width:100%;min-height:400px}

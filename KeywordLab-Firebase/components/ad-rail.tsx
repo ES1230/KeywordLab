@@ -7,8 +7,8 @@ const adsenseSlot=process.env.NEXT_PUBLIC_ADSENSE_SLOT_SIDEBAR;
 
 // Coupang Partners > 링크 생성 > 다이나믹 배너 > 배너 만들기.
 // The public banner ID / tracking code come from Coupang's own generated snippet.
-const bannerId=(process.env.NEXT_PUBLIC_COUPANG_BANNER_ID||'').trim();
-const trackingCode=(process.env.NEXT_PUBLIC_COUPANG_TRACKING_CODE||'').trim();
+const bannerId=(process.env.NEXT_PUBLIC_COUPANG_BANNER_ID||'1062300').trim();
+const trackingCode=(process.env.NEXT_PUBLIC_COUPANG_TRACKING_CODE||'AF6192673').trim();
 function dimension(raw:string|undefined,fallback:number,min:number,max:number){
   const value=Number(raw);
   return Number.isInteger(value)&&value>=min&&value<=max?value:fallback;
