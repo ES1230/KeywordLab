@@ -260,3 +260,14 @@ thead th {position:static;top:auto;background:#eef1fc;color:#52627f;box-shadow:i
   .history-day-group {margin-left:9px;margin-right:9px}
   .history-day-table table {min-width:650px}
 }
+
+
+/* Coupang Partners dynamic banner: product iframe stays inside the existing ad rail. */
+.coupang-dynamic-unit {width:100%;display:flex;flex-direction:column;align-items:center;gap:13px}
+.coupang-dynamic-slot {max-width:100%;display:block;margin-inline:auto;overflow:hidden}
+.coupang-dynamic-slot iframe {display:block;max-width:100%;margin:0 auto;border:0}
+.coupang-dynamic-unit .affiliate-disclosure {max-width:100%;margin:0;text-align:left;line-height:1.65;word-break:keep-all;color:#63738e}
+.ad-load-error {font-size:11px;color:#a45454;text-align:center;padding:8px}
+@media(max-width:750px){
+  .coupang-dynamic-unit .affiliate-disclosure{text-align:center}
+}
