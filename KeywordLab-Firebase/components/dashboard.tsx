@@ -5,13 +5,25 @@ import { signOut } from 'firebase/auth';
 import type { SearchResult, Related } from '@/lib/keyword';
 import { AreaChart,Area,CartesianGrid,ResponsiveContainer,Tooltip,XAxis,YAxis,BarChart,Bar } from 'recharts';
 import AdRail from '@/components/ad-rail';
-import { Search,ChartNoAxesCombined,History,LogOut,Download,ShieldCheck,ArrowUpDown,Trash2,LoaderCircle,Menu,Info,Monitor,Smartphone,Sigma,BookOpen } from 'lucide-react';
+import { Search,ChartNoAxesCombined,History,LogOut,Download,ShieldCheck,ArrowUpDown,Trash2,LoaderCircle,Menu,Info,Monitor,Smartphone,Sigma,BookOpen,ChevronDown,ChevronRight } from 'lucide-react';
 
 type Entry = {id:string;keyword:string;created_at:string;result:SearchResult};
 type Tab='analyze'|'history';
 type Suggestion={keyword:string;total:number|null};
 const fmt=(v:number|null|undefined)=>v===null||v===undefined?'—':v.toLocaleString('ko-KR');
 const chartColor='#2563eb';
+function toKstDay(value:string){
+  const date=new Date(value);
+  if(Number.isNaN(date.getTime()))return 'unknown';
+  return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(date);
+}
+function dateHeading(value:string){
+  if(value==='unknown')return '날짜 확인 불가';
+  const date=new Date(value+'T12:00:00+09:00');
+  const weekday=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',weekday:'short'}).format(date);
+  const [year,month,day]=value.split('-');
+  return year+'년 '+Number(month)+'월 '+Number(day)+'일 ('+weekday+')';
+}
 function exportCSV(filename:string,headers:string[],rows:(string|number|null|undefined)[][]){
   const cell=(s:unknown)=>'"'+String(s??'').replace(/"/g,'""')+'"';
   const text='\ufeff'+[headers,...rows].map(r=>r.map(cell).join(',')).join('\r\n');
@@ -44,10 +56,29 @@ export default function Dashboard({email,admin}:{email:string;admin:boolean}){
   const [filter,setFilter]=useState('');
   const [mobileOpen,setMobileOpen]=useState(false);
   const [loadingHistory,setLoadingHistory]=useState(true);
-  const loadHistory=useCallback(async()=>{
-    try { const r=await apiFetch('/api/history');if(!r.ok){if(r.status===401)window.location.assign('/');return;}
-      const payload=await r.json();setHistory(payload.history||[]);setUsed(payload.used||0);
-    } catch {}finally{setLoadingHistory(false);}
+  const [loadingMore,setLoadingMore]=useState(false);
+  const [historyHasMore,setHistoryHasMore]=useState(false);
+  const historyCursor=useRef('');
+  const [historyQuery,setHistoryQuery]=useState('');
+  const [historyRange,setHistoryRange]=useState<'all'|'today'|'7'|'30'>('all');
+  const [historyExactDate,setHistoryExactDate]=useState('');
+  const [dayVisibility,setDayVisibility]=useState<Record<string,boolean>>({});
+  const [historyError,setHistoryError]=useState('');
+  const loadHistory=useCallback(async(append=false)=>{
+    if(append)setLoadingMore(true);else setLoadingHistory(true);
+    setHistoryError('');
+    try{
+      const before=append?historyCursor.current:'';
+      const r=await apiFetch('/api/history'+(before?'?before='+encodeURIComponent(before):''));
+      if(!r.ok){if(r.status===401)window.location.assign('/');throw Error('검색 기록을 불러오지 못했습니다.');}
+      const payload=await r.json() as {history?:Entry[];used?:number;hasMore?:boolean;nextCursor?:string|null};
+      const incoming=payload.history||[];
+      setHistory(previous=>append?[...previous,...incoming.filter(h=>!previous.some(p=>p.id===h.id))]:incoming);
+      historyCursor.current=payload.nextCursor||'';
+      setHistoryHasMore(Boolean(payload.hasMore));
+      if(payload.used!==undefined)setUsed(payload.used);
+    }catch(e){setHistoryError(e instanceof Error?e.message:'검색 기록 조회 실패');}
+    finally{if(append)setLoadingMore(false);else setLoadingHistory(false);}
   },[]);
   useEffect(()=>{void loadHistory();},[loadHistory]);
   // 700ms 디바운스 + 인증된 서버 API. 조회 횟수 15회와 별도로 작동합니다.
@@ -127,13 +158,16 @@ export default function Dashboard({email,admin}:{email:string;admin:boolean}){
     activeRecordRef.current=entry.id;
     setLoadingDetails(false);setDetailError('');
     setData(entry.result);setKeyword(entry.keyword);setTab('analyze');setError('');
-    setMobileOpen(false);window.scrollTo({top:0,behavior:'smooth'});
+    setMobileOpen(false);window.scrollTo(0,0);
     if(entry.result?.detailStatus==='pending')void loadDetails(entry.id);
   }
   async function removeHistory(id?:string){
     if(!confirm(id?'이 검색 기록을 삭제할까요?':'검색 이력을 모두 삭제할까요?'))return;
     const url=id?'/api/history?id='+encodeURIComponent(id):'/api/history';
     const r=await apiFetch(url,{method:'DELETE'});if(r.ok){setSelected(s=>s.filter(x=>x!==id));await loadHistory();}
+  }
+  function switchTab(next:Tab){
+    setTab(next);setMobileOpen(false);window.scrollTo(0,0);
   }
   async function logout(){await signOut(firebaseAuth);window.location.assign('/');}
   const rows=useMemo(()=>{
@@ -142,6 +176,34 @@ export default function Dashboard({email,admin}:{email:string;admin:boolean}){
     if(sort==='keyword')list.sort((a,b)=>a.keyword.localeCompare(b.keyword,'ko'));
     return list;
   },[data,sort,filter]);
+  const filteredHistory=useMemo(()=>{
+    const query=historyQuery.trim().toLocaleLowerCase('ko-KR');
+    const today=toKstDay(new Date().toISOString());
+    return history.filter(item=>{
+      if(query&&!item.keyword.toLocaleLowerCase('ko-KR').includes(query))return false;
+      const day=toKstDay(item.created_at);
+      if(historyExactDate&&day!==historyExactDate)return false;
+      if(!historyExactDate&&historyRange!=='all'){
+        const diff=Math.round((Date.parse(today+'T00:00:00Z')-Date.parse(day+'T00:00:00Z'))/86400000);
+        if(!Number.isFinite(diff)||diff<0)return false;
+        if(historyRange==='today'&&diff!==0)return false;
+        if(historyRange==='7'&&diff>=7)return false;
+        if(historyRange==='30'&&diff>=30)return false;
+      }
+      return true;
+    });
+  },[history,historyQuery,historyRange,historyExactDate]);
+  const groupedHistory=useMemo(()=>{
+    const groups:{date:string;items:Entry[]}[]=[];
+    for(const item of filteredHistory){
+      const day=toKstDay(item.created_at);
+      const last=groups[groups.length-1];
+      if(last&&last.date===day)last.items.push(item);
+      else groups.push({date:day,items:[item]});
+    }
+    return groups;
+  },[filteredHistory]);
+  const historyHasFilter=Boolean(historyQuery.trim()||historyRange!=='all'||historyExactDate);
   const compare=useMemo(()=>selected.map(id=>history.find(h=>h.id===id)).filter((x):x is Entry=>Boolean(x)),[history,selected]);
   const trend=data?.trend;
   const loadingIcon=busy?<LoaderCircle size={16} className="rotating"/>:<Search size={17}/>;
@@ -149,8 +211,8 @@ export default function Dashboard({email,admin}:{email:string;admin:boolean}){
     {mobileOpen&&<button className="sidebar-backdrop" aria-label="메뉴 닫기" onClick={()=>setMobileOpen(false)}/>}
     <aside className={'sidebar '+(mobileOpen?'opened':'')}>
       <div className="brand"><div className="brand-icon"><ChartNoAxesCombined size={21}/></div><div><strong>KeywordLab</strong></div></div>
-      <button className={'nav-button '+(tab==='analyze'?'selected':'')} onClick={()=>{setTab('analyze');setMobileOpen(false);}}><Search size={18}/> 키워드 분석</button>
-      <button className={'nav-button '+(tab==='history'?'selected':'')} onClick={()=>{setTab('history');setMobileOpen(false);}}><History size={18}/> 검색 기록 · 비교 <span className="side-count">{history.length}</span></button>
+      <button className={'nav-button '+(tab==='analyze'?'selected':'')} onClick={()=>switchTab('analyze')}><Search size={18}/> 키워드 분석</button>
+      <button className={'nav-button '+(tab==='history'?'selected':'')} onClick={()=>switchTab('history')}><History size={18}/> 검색 기록 · 비교 <span className="side-count">{history.length}</span></button>
       <div className="side-bottom"><div className="side-user"><ShieldCheck size={17}/><div><strong>{admin?'관리자':'승인 사용자'}</strong><span title={email}>{email}</span></div></div><button className="logout" onClick={logout}><LogOut size={16}/> 로그아웃</button></div>
     </aside>
     <main className="main">
@@ -213,13 +275,82 @@ export default function Dashboard({email,admin}:{email:string;admin:boolean}){
       </>}
     </>:<>
       <div className="page-heading"><div className="heading-title"><button className="mobile-menu" aria-label="메뉴 열기" onClick={()=>setMobileOpen(true)}><Menu size={21}/></button><h1>검색 기록 · 비교</h1></div><button className="ghost" onClick={()=>void loadHistory()}><History size={16}/> 새로고침</button></div>
-      <section className="panel history-panel"><PanelTitle sub="2~8개 키워드를 선택해서 비교하세요." action={<div className="toolbar"><button className="ghost" onClick={()=>exportCSV('my-keyword-history.csv',['키워드','월 검색량','최근 30일 블로그 확인 건수','블로그 전체 검색 결과','카페 전체 검색 결과','검색일'],history.map(e=>[e.keyword,e.result?.summary?.total,e.result?.summary?.recentCount,e.result?.summary?.blogTotal,e.result?.summary?.cafeTotal,e.created_at]))}><Download size={15}/> CSV</button><button className="danger-text" onClick={()=>void removeHistory()}>이력 전체 삭제</button></div>}>내 검색 기록 <span className="count">{history.length}</span></PanelTitle><div className="table-scroll"><table><thead><tr><th>선택</th><th>키워드</th><th>월간 검색량</th><th>30일 블로그 확인</th><th>조회일</th><th></th></tr></thead><tbody>{loadingHistory?<tr><td colSpan={6} className="empty-row">불러오는 중...</td></tr>:history.length?history.map(h=><tr key={h.id}><td><input type="checkbox" aria-label={`${h.keyword} 비교 선택`} checked={selected.includes(h.id)} onChange={e=>setSelected(p=>e.target.checked?[...p,h.id].slice(-8):p.filter(x=>x!==h.id))}/></td><td><button className="keyword-button" onClick={()=>openEntry(h)}>{h.keyword}</button></td><td className="num">{fmt(h.result?.summary?.total)}</td><td className="num">{fmt(h.result?.summary?.recentCount)}</td><td className="small-date">{new Date(h.created_at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})}</td><td><button className="icon-button" aria-label="이력 삭제" onClick={()=>void removeHistory(h.id)}><Trash2 size={15}/></button></td></tr>):<tr><td colSpan={6} className="empty-row">아직 검색 기록이 없어요.</td></tr>}</tbody></table></div></section>
+
+      <section className="panel history-panel">
+        <PanelTitle sub="날짜별 기록을 펼쳐 보고, 비교할 키워드를 2~8개 선택하세요."
+          action={<div className="toolbar">
+            <button className="ghost" onClick={()=>exportCSV('my-keyword-history.csv',
+              ['키워드','월 검색량','최근 30일 블로그 확인 건수','블로그 전체 검색 결과','카페 전체 검색 결과','검색일'],
+              filteredHistory.map(e=>[e.keyword,e.result?.summary?.total,e.result?.summary?.recentCount,e.result?.summary?.blogTotal,e.result?.summary?.cafeTotal,e.created_at]))}>
+              <Download size={15}/> 검색 결과 CSV
+            </button>
+            <button className="danger-text" onClick={()=>void removeHistory()}>이력 전체 삭제</button>
+          </div>}>
+          내 검색 기록 <span className="count">{history.length}{historyHasMore?'+':''}</span>
+        </PanelTitle>
+        <div className="history-filters">
+          <label className="history-filter-search">
+            <Search size={17}/>
+            <input type="search" value={historyQuery} onChange={e=>setHistoryQuery(e.target.value)}
+              placeholder="저장된 키워드 검색" aria-label="저장된 키워드 검색"/>
+          </label>
+          <label className="history-filter-select">
+            <span className="sr-only">조회 기간</span>
+            <select value={historyRange} onChange={e=>{setHistoryRange(e.target.value as typeof historyRange);setHistoryExactDate('');}} aria-label="조회 기간">
+              <option value="all">전체 기간</option>
+              <option value="today">오늘</option>
+              <option value="7">최근 7일</option>
+              <option value="30">최근 30일</option>
+            </select>
+          </label>
+          <label className="history-filter-day">
+            <span className="sr-only">특정 날짜</span>
+            <input type="date" value={historyExactDate} onChange={e=>{setHistoryExactDate(e.target.value);if(e.target.value)setHistoryRange('all');}}
+              aria-label="특정 조회 날짜"/>
+          </label>
+          {historyHasFilter&&<button className="history-reset" onClick={()=>{setHistoryQuery('');setHistoryRange('all');setHistoryExactDate('');}}>초기화</button>}
+          <span className="history-filter-count" aria-live="polite">{filteredHistory.length}건 표시</span>
+        </div>
+        {historyError&&<p className="history-error" role="alert">{historyError}</p>}
+        {loadingHistory?<div className="empty-row">검색 기록을 불러오는 중...</div>:
+          groupedHistory.length?groupedHistory.map((group,groupIndex)=>{
+            const isOpen=dayVisibility[group.date]??(historyHasFilter||groupIndex===0);
+            return <section className="history-day-group" key={group.date}>
+              <button type="button" className="history-day-heading"
+                aria-expanded={isOpen} onClick={()=>setDayVisibility(previous=>({...previous,[group.date]:!isOpen}))}>
+                <span className="history-day-name">{isOpen?<ChevronDown size={17}/>:<ChevronRight size={17}/>} {dateHeading(group.date)}</span>
+                <span className="history-day-meta">{group.items.length}개 기록</span>
+              </button>
+              {isOpen&&<div className="history-day-table table-scroll">
+                <table>
+                  <thead><tr><th>선택</th><th>키워드</th><th className="num">월간 검색량</th>
+                    <th className="num">30일 블로그 확인</th><th>조회 시간</th><th><span className="sr-only">삭제</span></th></tr></thead>
+                  <tbody>{group.items.map(h=><tr key={h.id}>
+                    <td><input type="checkbox" aria-label={h.keyword+' 비교 선택'} checked={selected.includes(h.id)}
+                      onChange={e=>setSelected(p=>e.target.checked?[...p,h.id].slice(-8):p.filter(x=>x!==h.id))}/></td>
+                    <td><button className="keyword-button" onClick={()=>openEntry(h)}>{h.keyword}</button></td>
+                    <td className="num">{fmt(h.result?.summary?.total)}</td>
+                    <td className="num">{fmt(h.result?.summary?.recentCount)}</td>
+                    <td className="small-date">{new Date(h.created_at).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit'})}</td>
+                    <td><button className="icon-button" aria-label={h.keyword+' 기록 삭제'} onClick={()=>void removeHistory(h.id)}><Trash2 size={15}/></button></td>
+                  </tr>)}</tbody>
+                </table>
+              </div>}
+            </section>;
+          }):<div className="history-empty">{historyHasFilter?'검색 조건에 맞는 기록이 없어요.':'아직 검색 기록이 없어요.'}</div>}
+        {historyHasMore&&<div className="history-load-more">
+          <button className="ghost" disabled={loadingHistory||loadingMore} onClick={()=>void loadHistory(true)}>
+            {loadingMore?<LoaderCircle size={15} className="rotating"/>:<History size={15}/>} 이전 기록 100개 더 불러오기
+          </button>
+          <span>검색·기간 필터는 불러온 기록에 적용됩니다.</span>
+        </div>}
+      </section>
       <div className="section-row"><h2>선택 키워드 비교 <small>{compare.length}개</small></h2><button className="ghost" disabled={compare.length<2} onClick={()=>exportCSV('keyword-comparison.csv',['키워드','PC','모바일','월 검색량','30일 블로그 확인 건수','블로그 전체 검색 결과','카페 전체 검색 결과'],compare.map(c=>[c.keyword,c.result.summary.pc,c.result.summary.mobile,c.result.summary.total,c.result.summary.recentCount,c.result.summary.blogTotal,c.result.summary.cafeTotal]))}><Download size={15}/> 비교표 CSV</button></div>
       <section className="panel"><div className="table-scroll"><table><thead><tr><th>키워드</th><th>PC</th><th>모바일</th><th>월 검색량</th><th>30일 블로그 확인</th><th>블로그 전체 검색 결과</th><th>카페 전체 검색 결과</th></tr></thead><tbody>{compare.length>=2?compare.map(c=><tr key={c.id}><td className="keyword-name">{c.keyword}</td><td className="num">{fmt(c.result.summary.pc)}</td><td className="num">{fmt(c.result.summary.mobile)}</td><td className="num strong-num">{fmt(c.result.summary.total)}</td><td className="num">{fmt(c.result.summary.recentCount)}</td><td className="num">{fmt(c.result.summary.blogTotal)}</td><td className="num">{fmt(c.result.summary.cafeTotal)}</td></tr>):<tr><td colSpan={7} className="empty-row">검색 기록에서 키워드 2~8개를 체크하세요.</td></tr>}</tbody></table></div></section>
       <p className="small-note"><ArrowUpDown size={14}/> 기록은 로그인한 계정에만 저장됩니다. 검색 이력 다시 보기와 비교는 하루 검색 횟수를 차감하지 않습니다.</p>
     </>}
     </div>
-    <AdRail showAds={Boolean(data) && tab === 'analyze'} />
+    <AdRail showAds={true} />
     </div>
     </main>
   </div>;
