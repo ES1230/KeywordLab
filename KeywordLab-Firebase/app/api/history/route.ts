@@ -8,7 +8,7 @@ export async function GET(req:NextRequest) {
   try {
     const base=db().collection('users').doc(user.uid);
     const before=new URL(req.url).searchParams.get('before')||'';
-    if(before&&(!/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}/.test(before)||before.length>40))
+    if(before&&(!/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}/.test(before)||before.length>40))
       return NextResponse.json({error:'잘못된 기록 조회 기준'},{status:400});
     let query=base.collection('history').orderBy('created_at','desc');
     if(before)query=query.startAfter(before);
